@@ -62,10 +62,7 @@ public class MultiPistonBlock extends BaseEntityBlock
             return InteractionResult.PASS;
         }
 
-        if (level.isClientSide)
-        {
-            new WindowMultiPiston(pos).open();
-        }
+        openGui(level, pos, player);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
@@ -86,15 +83,27 @@ public class MultiPistonBlock extends BaseEntityBlock
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
 
-        if (level.isClientSide)
-        {
-            new WindowMultiPiston(pos).open();
-        }
+        openGui(level, pos, player);
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /**
-     * Check if the player holds any multi-piston block item (multipiston or reference piston) in either hand.
+     * Open the GUI of this piston type. Called on both sides.
+     *
+     * @param level  the level.
+     * @param pos    the position of the piston.
+     * @param player the player.
+     */
+    protected void openGui(final Level level, final BlockPos pos, final Player player)
+    {
+        if (level.isClientSide)
+        {
+            new WindowMultiPiston(pos).open();
+        }
+    }
+
+    /**
+     * Check if the player holds any multi-piston block item (multipiston or stack piston) in either hand.
      *
      * @param player the player.
      * @return true if so.
@@ -117,10 +126,10 @@ public class MultiPistonBlock extends BaseEntityBlock
     {
         super.setPlacedBy(level, pos, state, placer, stack);
 
-        // Start a newly placed piston with the last confirmed settings of its type (preset slot in the config)
-        if (!level.isClientSide && placer instanceof Player && level.getBlockEntity(pos) instanceof TileEntityMultiPiston te)
+        // Start a newly placed piston with the settings the player used last for this type (from the client config)
+        if (!level.isClientSide && placer instanceof Player player && level.getBlockEntity(pos) instanceof TileEntityMultiPiston te)
         {
-            Config.presetFor(te).applyTo(te);
+            te.applyPreset(PlayerPresets.get(player, te));
             te.setChanged();
             level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
         }

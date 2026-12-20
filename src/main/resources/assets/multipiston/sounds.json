@@ -1,0 +1,20 @@
+{
+  "piston_extend": {
+    "subtitle": "subtitles.block.piston.move",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.extend",
+        "type": "event"
+      }
+    ]
+  },
+  "piston_retract": {
+    "subtitle": "subtitles.block.piston.move",
+    "sounds": [
+      {
+        "name": "minecraft:block.piston.contract",
+        "type": "event"
+      }
+    ]
+  }
+}

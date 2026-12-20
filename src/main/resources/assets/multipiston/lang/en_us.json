@@ -1,5 +1,25 @@
 {
   "block.multipiston.multipistonblock": "Multi-Piston",
   "com.ldtteam.multipiston.equalpos": "Input and Output Direction can't be the same!",
-  "block.multipiston.referencepistonblock": "Reference-Piston"
+  "block.multipiston.stackpistonblock": "Stack-Piston",
+  "com.ldtteam.multipiston.notmovable": "%s can't be moved by pistons!",
+  "com.ldtteam.multipiston.otherblockplaced": "Retract the piston before using another block!",
+  "com.ldtteam.multipiston.maxdistance": "The maximum distance of %s is already reached!",
+  "com.ldtteam.multipiston.gui.maxdistance": "Max. distance:",
+  "com.ldtteam.multipiston.gui.extended": "Extended:",
+  "com.ldtteam.multipiston.gui.output": "Output:",
+  "com.ldtteam.multipiston.gui.speed": "Speed:",
+  "com.ldtteam.multipiston.direction.up": "Up",
+  "com.ldtteam.multipiston.direction.down": "Down",
+  "com.ldtteam.multipiston.direction.north": "North",
+  "com.ldtteam.multipiston.direction.east": "East",
+  "com.ldtteam.multipiston.direction.south": "South",
+  "com.ldtteam.multipiston.direction.west": "West",
+  "com.ldtteam.multipiston.gui.blocks": "%s blocks",
+  "com.ldtteam.multipiston.color.yellow": "Yellow",
+  "com.ldtteam.multipiston.color.orange": "Orange",
+  "com.ldtteam.multipiston.color.blue": "Blue",
+  "com.ldtteam.multipiston.color.green": "Green",
+  "com.ldtteam.multipiston.color.red": "Red",
+  "com.ldtteam.multipiston.color.purple": "Purple"
 }

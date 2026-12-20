@@ -11,7 +11,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.*;
@@ -105,7 +104,7 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
     private int ticksPassed = 0;
 
     /**
-     * Speed of the multipiston, max 3, min 1.
+     * Speed of the multipiston, min 1, max see ServerConfig.
      */
     private int speed = DEFAULT_SPEED;
 
@@ -115,7 +114,7 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
     }
 
     /**
-     * Constructor for subclasses that register their own block entity type (e.g. the reference piston).
+     * Constructor for subclasses that register their own block entity type (e.g. the stack piston).
      *
      * @param type  the block entity type.
      * @param pos   the position.
@@ -178,15 +177,43 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
 
         if (progress < range)
         {
-            // Ticks between two steps: speed 1 = 20 ticks, speed 11 = every tick
-            final int interval = Math.max(1, 20 / Math.max(1, speed));
-            if (ticksPassed % interval == 0)
+            if (ticksPassed % getTicksPerStep() == 0)
             {
                 handleTick();
                 ticksPassed = 1;
             }
             ticksPassed++;
         }
+    }
+
+    /**
+     * Ticks between two steps: speed 1 = 20 ticks, speed 11 = every tick.
+     *
+     * @return the ticks, at least 1.
+     */
+    protected int getTicksPerStep()
+    {
+        return Math.max(1, 20 / Math.max(1, speed));
+    }
+
+    /**
+     * Check if the pistons are able to move a block.
+     *
+     * @param state the block.
+     * @return true if so.
+     */
+    protected static boolean isMovable(final BlockState state)
+    {
+        final Block block = state.getBlock();
+        final PushReaction reaction = state.getPistonPushReaction();
+        if (block == Blocks.AIR || block == Blocks.BEDROCK
+              || reaction == PushReaction.IGNORE || reaction == PushReaction.DESTROY || reaction == PushReaction.BLOCK)
+        {
+            return false;
+        }
+        return !(block instanceof EntityBlock)
+                 || BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals("domum_ornamentum")
+                 || state.is(ModBlocks.MOVEABLE_ENTITY_BLOCKS);
     }
 
     /**
@@ -199,20 +226,14 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
         if (progress < range)
         {
             final BlockState blockToMove = level.getBlockState(worldPosition.relative(currentDirection, 1));
-            if (blockToMove.getBlock() == Blocks.AIR
-                  || blockToMove.getPistonPushReaction() == PushReaction.IGNORE
-                  || blockToMove.getPistonPushReaction() == PushReaction.DESTROY
-                  || blockToMove.getPistonPushReaction() == PushReaction.BLOCK
-                  || (blockToMove.getBlock() instanceof EntityBlock
-                && !BuiltInRegistries.BLOCK.getKey(blockToMove.getBlock()).getNamespace().equals("domum_ornamentum")) && !blockToMove.is(ModBlocks.MOVEABLE_ENTITY_BLOCKS)
-                  || blockToMove.getBlock() == Blocks.BEDROCK)
+            if (!isMovable(blockToMove))
             {
                 progress++;
                 return;
             }
 
 
-            for (int i = 0; i < Math.min(range, Config.HARD_MAX_RANGE); i++)
+            for (int i = 0; i < Math.min(range, ServerConfig.HARD_MAX_RANGE); i++)
             {
                 final int blockToGoTo = i - 1 - progress + (i - 1 - progress >= 0 ? 1 : 0);
                 final int blockToGoFrom = i + 1 - progress - (i + 1 - progress <= 0 ? 1 : 0);
@@ -253,19 +274,19 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
                     }
                 }
             }
-            playPistonSound(SoundEvents.PISTON_EXTEND);
+            playPistonSound(ModSounds.PISTON_EXTEND.get());
             progress++;
         }
     }
 
     /**
-     * Play a piston sound, unless sounds are disabled in the config.
+     * Play a piston sound. Every client decides in its config whether it is audible.
      *
      * @param sound the sound to play.
      */
     protected void playPistonSound(final SoundEvent sound)
     {
-        if (level != null && Config.playSounds())
+        if (level != null)
         {
             level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, (float) VOLUME, (float) PITCH);
         }
@@ -373,16 +394,32 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
      */
     public void setRange(final int range)
     {
-        // Limit from the config (maxRange)
-        this.range = Ints.constrainToRange(range, 1, Config.maxRange());
+        // Limit from the server config
+        this.range = Ints.constrainToRange(range, 1, ServerConfig.maxRange());
         // Use the clamped value, otherwise progress never equals range for clamped inputs and the piston stops reacting
         this.progress = this.range;
     }
 
     /**
+     * Apply the settings a newly placed piston starts with.
+     *
+     * @param preset the settings.
+     */
+    public void applyPreset(final PistonPreset preset)
+    {
+        if (preset.input() != preset.output())
+        {
+            setInput(preset.input());
+            setOutput(preset.output());
+        }
+        setRange(preset.range());
+        setSpeed(preset.speed());
+    }
+
+    /**
      * Get the speed of the block.
      *
-     * @return the speed (min 1 max 3).
+     * @return the speed.
      */
     public int getSpeed()
     {
@@ -396,7 +433,7 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
      */
     public void setSpeed(final int speed)
     {
-        this.speed = Ints.constrainToRange(speed, MIN_SPEED, Config.maxSpeed());
+        this.speed = Ints.constrainToRange(speed, MIN_SPEED, ServerConfig.maxSpeed());
     }
 
     @Override

@@ -1,5 +1,5 @@
 {
-  "parent": "multipiston:block/referencepistonblock",
+  "parent": "multipiston:block/stackpistonblock",
   "display": {
     "thirdperson_righthand": {
       "rotation": [

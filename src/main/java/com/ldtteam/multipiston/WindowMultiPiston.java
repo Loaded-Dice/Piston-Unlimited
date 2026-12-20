@@ -5,6 +5,7 @@ import com.ldtteam.blockui.controls.Text;
 import com.ldtteam.blockui.controls.TextField;
 import com.ldtteam.blockui.mod.Log;
 import com.ldtteam.blockui.views.DropDownList;
+import com.ldtteam.multipiston.client.ClientConfig;
 import com.ldtteam.multipiston.network.MultiPistonChangeMessage;
 import com.ldtteam.structurize.api.Utils;
 import net.minecraft.client.Minecraft;
@@ -131,9 +132,9 @@ public class WindowMultiPiston extends AbstractWindowSkeleton
         {
             initDropDowns();
 
-            // Show the allowed value ranges from the config next to the input fields
-            findPaneOfTypeByID("rangehint", Text.class).setText(Component.literal("(1-" + Config.maxRange() + ")"));
-            findPaneOfTypeByID("speedhint", Text.class).setText(Component.literal("(1-" + Config.maxSpeed() + ")"));
+            // Show the allowed value ranges from the server config next to the input fields
+            findPaneOfTypeByID("rangehint", Text.class).setText(Component.literal("(1-" + ServerConfig.maxRange() + ")"));
+            findPaneOfTypeByID("speedhint", Text.class).setText(Component.literal("(1-" + ServerConfig.maxSpeed() + ")"));
 
             inputRange.setText(Integer.toString(((TileEntityMultiPiston) block).getRange()));
             inputSpeed.setText(Integer.toString(((TileEntityMultiPiston) block).getSpeed()));
@@ -258,6 +259,9 @@ public class WindowMultiPiston extends AbstractWindowSkeleton
             ((TileEntityMultiPiston) block).setRange(range);
             ((TileEntityMultiPiston) block).setOutput(output);
             ((TileEntityMultiPiston) block).setInput(input);
+
+            // Remember these settings for the next multi-piston (range and speed were limited by the setters above)
+            ClientConfig.saveMultiPistonPreset(new PistonPreset(input, output, ((TileEntityMultiPiston) block).getRange(), ((TileEntityMultiPiston) block).getSpeed()));
         }
 
         new MultiPistonChangeMessage(pos, input, output, range, speed).sendToServer();

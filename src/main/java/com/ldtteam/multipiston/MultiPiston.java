@@ -1,6 +1,8 @@
 package com.ldtteam.multipiston;
 
+import com.ldtteam.multipiston.client.ClientSetup;
 import com.ldtteam.multipiston.network.MultiPistonChangeMessage;
+import com.ldtteam.multipiston.network.PresetSyncMessage;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -36,7 +38,7 @@ public class MultiPiston
 
     public static final Supplier<CreativeModeTab> GENERAL = TAB_REG.register("general", () -> new CreativeModeTab.Builder(CreativeModeTab.Row.TOP, 1).icon(() -> new ItemStack(ModBlocks.multipiston.get())).title(Component.translatable("block.multipiston.multipistonblock")).displayItems((config, output) -> {
         output.accept(ModBlocks.multipiston.get());
-        output.accept(ModBlocks.referencepiston.get());
+        output.accept(ModBlocks.stackpiston.get());
     }).build());
 
     public MultiPiston(final FMLModContainer modContainer, final Dist dist)
@@ -44,15 +46,21 @@ public class MultiPiston
         final IEventBus modBus = modContainer.getEventBus();
         final IEventBus forgeBus = NeoForge.EVENT_BUS;
         
-        // Common config: limits, sound switch and preset slots (config/multipiston-common.toml)
-        modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+        modContainer.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);
+        if (dist.isClient())
+        {
+            ClientSetup.init(modContainer, modBus, forgeBus);
+        }
 
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILE_ENTITIES.register(modBus);
         TAB_REG.register(modBus);
+        ModMenus.MENUS.register(modBus);
+        ModSounds.SOUNDS.register(modBus);
 
         modBus.register(this.getClass());
+        forgeBus.addListener(PlayerPresets::onLogout);
     }
 
     @SubscribeEvent
@@ -62,6 +70,7 @@ public class MultiPiston
         final PayloadRegistrar registry = event.registrar(MOD_ID).versioned(modVersion);
 
         MultiPistonChangeMessage.TYPE.register(registry);
+        PresetSyncMessage.TYPE.register(registry);
     }
 
 }

@@ -11,11 +11,11 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "multipiston:referencepistonblock"
+          "name": "multipiston:stackpistonblock"
         }
       ],
       "rolls": 1.0
     }
   ],
-  "random_sequence": "multipiston:blocks/referencepistonblock"
+  "random_sequence": "multipiston:blocks/stackpistonblock"
 }

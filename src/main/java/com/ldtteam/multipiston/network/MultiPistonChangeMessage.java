@@ -2,7 +2,6 @@ package com.ldtteam.multipiston.network;
 
 import com.ldtteam.common.network.AbstractServerPlayMessage;
 import com.ldtteam.common.network.PlayMessageType;
-import com.ldtteam.multipiston.Config;
 import com.ldtteam.multipiston.TileEntityMultiPiston;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -99,9 +98,6 @@ public class MultiPistonChangeMessage extends AbstractServerPlayMessage
             ((TileEntityMultiPiston) entity).setOutput(output);
             ((TileEntityMultiPiston) entity).setRange(range);
             ((TileEntityMultiPiston) entity).setSpeed(speed);
-
-            // Remember these settings as preset for the next piston of the same type
-            Config.presetFor((TileEntityMultiPiston) entity).saveFrom((TileEntityMultiPiston) entity);
 
             final BlockState state = world.getBlockState(pos);
             world.sendBlockUpdated(pos, state, state, 0x3);
