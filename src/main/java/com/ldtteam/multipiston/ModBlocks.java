@@ -23,6 +23,9 @@ public class ModBlocks
 
     public static final DeferredBlock<MultiPistonBlock> multipiston = register("multipistonblock", MultiPistonBlock::new);
 
+    // Reference piston: copies the first input block to the output side
+    public static final DeferredBlock<ReferencePistonBlock> referencepiston = register("referencepistonblock", ReferencePistonBlock::new);
+
     /**
      * Utility shorthand to register blocks using the deferred registry
      * @param name the registry name of the block

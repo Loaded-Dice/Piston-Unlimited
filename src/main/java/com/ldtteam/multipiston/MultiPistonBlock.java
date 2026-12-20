@@ -5,7 +5,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -54,11 +56,17 @@ public class MultiPistonBlock extends BaseEntityBlock
     @Override
     protected InteractionResult useWithoutItem(final BlockState state, final Level level, final BlockPos pos, final Player player, final BlockHitResult hitResult)
     {
+        // Empty main hand: only open the edit GUI when sneaking or holding a multi-piston in the off hand
+        if (!player.isShiftKeyDown() && !isHoldingPiston(player))
+        {
+            return InteractionResult.PASS;
+        }
+
         if (level.isClientSide)
         {
             new WindowMultiPiston(pos).open();
         }
-        return InteractionResult.SUCCESS;
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override
@@ -71,11 +79,51 @@ public class MultiPistonBlock extends BaseEntityBlock
       final InteractionHand hand,
       final BlockHitResult hitResult)
     {
+        // Item in hand: only open the edit GUI when any multi-piston type is held,
+        // otherwise skip the block interaction so the item is used normally (e.g. block placement)
+        if (!isHoldingPiston(player))
+        {
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
+        }
+
         if (level.isClientSide)
         {
             new WindowMultiPiston(pos).open();
         }
-        return ItemInteractionResult.SUCCESS;
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    /**
+     * Check if the player holds any multi-piston block item (multipiston or reference piston) in either hand.
+     *
+     * @param player the player.
+     * @return true if so.
+     */
+    private static boolean isHoldingPiston(final Player player)
+    {
+        for (final InteractionHand h : InteractionHand.values())
+        {
+            final ItemStack stack = player.getItemInHand(h);
+            if (stack.getItem() instanceof BlockItem && ((BlockItem) stack.getItem()).getBlock() instanceof MultiPistonBlock)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public void setPlacedBy(@NotNull final Level level, @NotNull final BlockPos pos, @NotNull final BlockState state, @Nullable final LivingEntity placer, @NotNull final ItemStack stack)
+    {
+        super.setPlacedBy(level, pos, state, placer, stack);
+
+        // Start a newly placed piston with the last confirmed settings of its type (preset slot in the config)
+        if (!level.isClientSide && placer instanceof Player && level.getBlockEntity(pos) instanceof TileEntityMultiPiston te)
+        {
+            Config.presetFor(te).applyTo(te);
+            te.setChanged();
+            level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
+        }
     }
 
     @NotNull

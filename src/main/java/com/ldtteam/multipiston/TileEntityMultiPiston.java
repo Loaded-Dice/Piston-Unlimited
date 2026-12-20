@@ -10,11 +10,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.AABB;
@@ -53,16 +55,6 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
     public static final double PITCH = 0.8D;
 
     /**
-     * Max block range.
-     */
-    private static final int MAX_RANGE = 10;
-
-    /**
-     * Max block speed.
-     */
-    private static final int MAX_SPEED = 3;
-
-    /**
      * Min block speed.
      */
     private static final int MIN_SPEED = 1;
@@ -75,37 +67,37 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
     /**
      * Default gate and bridge range.
      */
-    public static final int DEFAULT_SPEED = 2;
+    public static final int DEFAULT_SPEED = 5;
 
     /**
      * The last redstone state which got in.
      */
-    private boolean on = false;
+    protected boolean on = false;
 
     /**
      * The direction it should push or pull rom.
      */
-    private Direction input = UP;
+    protected Direction input = UP;
 
     /**
      * The output direction.
      */
-    private Direction output = DOWN;
+    protected Direction output = DOWN;
 
     /**
      * The range it should pull to.
      */
-    private int range = DEFAULT_RANGE;
+    protected int range = DEFAULT_RANGE;
 
     /**
      * The direction it is going to.
      */
-    private Direction currentDirection;
+    protected Direction currentDirection;
 
     /**
      * The progress it has made.
      */
-    private int progress = 0;
+    protected int progress = 0;
 
     /**
      * Amount of ticks passed.
@@ -115,11 +107,23 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
     /**
      * Speed of the multipiston, max 3, min 1.
      */
-    private int speed = 2;
+    private int speed = DEFAULT_SPEED;
 
     public TileEntityMultiPiston(final BlockPos pos, final BlockState state)
     {
         super(ModTileEntities.multipiston.get(), pos, state);
+    }
+
+    /**
+     * Constructor for subclasses that register their own block entity type (e.g. the reference piston).
+     *
+     * @param type  the block entity type.
+     * @param pos   the position.
+     * @param state the block state.
+     */
+    protected TileEntityMultiPiston(final BlockEntityType<?> type, final BlockPos pos, final BlockState state)
+    {
+        super(type, pos, state);
     }
 
     /**
@@ -137,13 +141,15 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
         if (signal != on && progress == range)
         {
             on = signal;
+            // Fixed inverted logic: when powered, blocks are taken from the input side and moved to the output side.
+            // When unpowered, they are moved back from the output side to the input side.
             if (signal)
             {
-                currentDirection = output;
+                currentDirection = input;
             }
             else
             {
-                currentDirection = input;
+                currentDirection = output;
             }
             progress = 0;
         }
@@ -163,9 +169,18 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
             progress = range;
         }
 
+        if (progress >= range)
+        {
+            // Re-sync with the actual redstone state once a movement has finished,
+            // so a signal change during the animation is not lost.
+            handleRedstone(level.hasNeighborSignal(worldPosition));
+        }
+
         if (progress < range)
         {
-            if (ticksPassed % (20 / speed) == 0)
+            // Ticks between two steps: speed 1 = 20 ticks, speed 11 = every tick
+            final int interval = Math.max(1, 20 / Math.max(1, speed));
+            if (ticksPassed % interval == 0)
             {
                 handleTick();
                 ticksPassed = 1;
@@ -197,7 +212,7 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
             }
 
 
-            for (int i = 0; i < Math.min(range, MAX_RANGE); i++)
+            for (int i = 0; i < Math.min(range, Config.HARD_MAX_RANGE); i++)
             {
                 final int blockToGoTo = i - 1 - progress + (i - 1 - progress >= 0 ? 1 : 0);
                 final int blockToGoFrom = i + 1 - progress - (i + 1 - progress <= 0 ? 1 : 0);
@@ -238,17 +253,25 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
                     }
                 }
             }
-            level.playSound(null,
-              worldPosition,
-              SoundEvents.PISTON_EXTEND,
-              SoundSource.BLOCKS,
-              (float) VOLUME,
-              (float) PITCH);
+            playPistonSound(SoundEvents.PISTON_EXTEND);
             progress++;
         }
     }
 
-    private void pushEntitiesIfNecessary(final BlockPos posToGo, final BlockPos pos)
+    /**
+     * Play a piston sound, unless sounds are disabled in the config.
+     *
+     * @param sound the sound to play.
+     */
+    protected void playPistonSound(final SoundEvent sound)
+    {
+        if (level != null && Config.playSounds())
+        {
+            level.playSound(null, worldPosition, sound, SoundSource.BLOCKS, (float) VOLUME, (float) PITCH);
+        }
+    }
+
+    protected void pushEntitiesIfNecessary(final BlockPos posToGo, final BlockPos pos)
     {
         final List<Entity> entities = level.getEntitiesOfClass(Entity.class, new AABB(posToGo));
         final BlockPos vector = posToGo.subtract(pos);
@@ -350,8 +373,10 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
      */
     public void setRange(final int range)
     {
-        this.range = Math.min(range, MAX_RANGE);
-        this.progress = range;
+        // Limit from the config (maxRange)
+        this.range = Ints.constrainToRange(range, 1, Config.maxRange());
+        // Use the clamped value, otherwise progress never equals range for clamped inputs and the piston stops reacting
+        this.progress = this.range;
     }
 
     /**
@@ -371,7 +396,7 @@ public class TileEntityMultiPiston extends BlockEntity implements IRotatableBloc
      */
     public void setSpeed(final int speed)
     {
-        this.speed = Ints.constrainToRange(speed, MIN_SPEED, MAX_SPEED);
+        this.speed = Ints.constrainToRange(speed, MIN_SPEED, Config.maxSpeed());
     }
 
     @Override

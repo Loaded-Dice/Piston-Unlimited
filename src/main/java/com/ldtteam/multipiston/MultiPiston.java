@@ -10,6 +10,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.javafmlmod.FMLModContainer;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -35,6 +36,7 @@ public class MultiPiston
 
     public static final Supplier<CreativeModeTab> GENERAL = TAB_REG.register("general", () -> new CreativeModeTab.Builder(CreativeModeTab.Row.TOP, 1).icon(() -> new ItemStack(ModBlocks.multipiston.get())).title(Component.translatable("block.multipiston.multipistonblock")).displayItems((config, output) -> {
         output.accept(ModBlocks.multipiston.get());
+        output.accept(ModBlocks.referencepiston.get());
     }).build());
 
     public MultiPiston(final FMLModContainer modContainer, final Dist dist)
@@ -42,6 +44,9 @@ public class MultiPiston
         final IEventBus modBus = modContainer.getEventBus();
         final IEventBus forgeBus = NeoForge.EVENT_BUS;
         
+        // Common config: limits, sound switch and preset slots (config/multipiston-common.toml)
+        modContainer.registerConfig(ModConfig.Type.COMMON, Config.SPEC);
+
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TILE_ENTITIES.register(modBus);

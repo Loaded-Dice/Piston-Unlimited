@@ -1,0 +1,7 @@
+{
+  "parent": "multipiston:block/multipistonblock",
+  "textures": {
+    "1": "block/polished_granite",
+    "particle": "block/polished_granite"
+  }
+}

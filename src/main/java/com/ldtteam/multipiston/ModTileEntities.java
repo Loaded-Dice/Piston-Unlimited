@@ -15,4 +15,7 @@ public final class ModTileEntities
 
     public static DeferredHolder<BlockEntityType<?>, BlockEntityType<TileEntityMultiPiston>>
       multipiston = TILE_ENTITIES.register("multipistonte", () -> BlockEntityType.Builder.of(TileEntityMultiPiston::new, ModBlocks.multipiston.get()).build(null));
+
+    public static DeferredHolder<BlockEntityType<?>, BlockEntityType<TileEntityReferencePiston>>
+      referencepiston = TILE_ENTITIES.register("referencepistonte", () -> BlockEntityType.Builder.of(TileEntityReferencePiston::new, ModBlocks.referencepiston.get()).build(null));
 }

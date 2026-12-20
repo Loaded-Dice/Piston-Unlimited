@@ -25,3 +25,9 @@
 /logs
 
 /gradle/local.gradle
+.jdk21/
+dist/
+_backup_original/
+
+# local build helpers
+/compile.bat

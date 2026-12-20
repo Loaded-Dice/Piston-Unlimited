@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "multipiston:multipistonblock"
+    "multipiston:multipistonblock",
+    "multipiston:referencepistonblock"
   ]
 }

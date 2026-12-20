@@ -29,8 +29,11 @@
     </dropdown>
     <text size="40 20" pos="10 110" label="Range:"/>
     <text size="40 20" pos="10 132" label="Speed:"/>
-    <input id="range" size="30 20" pos="55 110" maxlength="2"/>
-    <input id="speed" size="30 20" pos="55 132" maxlength="1"/>
+    <input id="range" size="30 20" pos="55 110" maxlength="3"/>
+    <input id="speed" size="30 20" pos="55 132" maxlength="2"/>
+    <!-- Allowed value ranges, filled in from the config when the window opens -->
+    <text id="rangehint" size="60 20" pos="90 110" label="(1-64)"/>
+    <text id="speedhint" size="60 20" pos="90 132" label="(1-11)"/>
 
     <button id="confirm" size="86 17" pos="25 155"
                  source="multipiston:textures/gui/builder_button_medium.png" textcolor="black" label="Confirm"/>

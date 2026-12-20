@@ -1,6 +1,7 @@
 package com.ldtteam.multipiston;
 
 import com.google.common.collect.*;
+import com.ldtteam.blockui.controls.Text;
 import com.ldtteam.blockui.controls.TextField;
 import com.ldtteam.blockui.mod.Log;
 import com.ldtteam.blockui.views.DropDownList;
@@ -129,6 +130,10 @@ public class WindowMultiPiston extends AbstractWindowSkeleton
         if (block instanceof TileEntityMultiPiston)
         {
             initDropDowns();
+
+            // Show the allowed value ranges from the config next to the input fields
+            findPaneOfTypeByID("rangehint", Text.class).setText(Component.literal("(1-" + Config.maxRange() + ")"));
+            findPaneOfTypeByID("speedhint", Text.class).setText(Component.literal("(1-" + Config.maxSpeed() + ")"));
 
             inputRange.setText(Integer.toString(((TileEntityMultiPiston) block).getRange()));
             inputSpeed.setText(Integer.toString(((TileEntityMultiPiston) block).getSpeed()));
